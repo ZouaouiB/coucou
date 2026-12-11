@@ -75,8 +75,8 @@ export default defineConfig({
         manualChunks: (id) => (/[\\/]src[\\/]i18n[\\/][^\\/]+\.json$/.test(id) ? "i18n" : undefined),
       },
     },
-    // That chunk is about 0.8 MB and loaded from disk, never downloaded: the
-    // default 500 kB warning is meant for web pages.
-    chunkSizeWarningLimit: 1200,
+    // That chunk is about 2 MB minified (4 MB in a dev build) and loaded from
+    // disk, never downloaded: the default 500 kB warning is meant for web pages.
+    chunkSizeWarningLimit: 4500,
   },
 });
