@@ -82,6 +82,9 @@ pub struct Settings {
     /// the local network. Off until the user turns it on in Settings → Phone;
     /// owned by the Rust side, so what a webview sends back is ignored.
     pub phone_link: bool,
+    /// Coucou wakes coucou-brain while it runs (brain.rs): the Mochis every 15 min, the memory every
+    /// hour, once brain is installed. On by default; Memory › Sources turns it off.
+    pub brain_wake: bool,
     /// The phone may chat through this computer's API keys (phone_link/chat.rs).
     /// Off until the user turns it on in Settings → Android phone; owned by the
     /// Rust side like `phone_link`, so what a webview sends back is ignored.
@@ -100,6 +103,8 @@ pub struct Settings {
     pub phone_usage: bool,
     /// Show last week's recap (counts only) on the phone (cap `recap`). Off by default; owned by Rust like the other phone switches.
     pub phone_recap: bool,
+    /// Let the phone start a Claude Code session in one of the island's projects (cap `launch`). Off by default; owned by Rust like the other phone switches.
+    pub phone_launch: bool,
     /// The service pills whose cards the phone may see, by pill id (cap `services`). None by default; owned by Rust like the other phone switches.
     pub phone_services: Vec<String>,
     /// Reach the phone through the user's own relay when it is not on this network (phone_link/relay_client.rs).
@@ -110,6 +115,8 @@ pub struct Settings {
     pub phone_relay_url: String,
     /// The date and time in the middle of the compact island. Off by default.
     pub show_clock: bool,
+    /// A click on an agent's pill brings its terminal or editor forward too. Off by default.
+    pub click_opens_window: bool,
     /// What the closed island shows at the top of the screen, where the Mac
     /// has its notch: "mochi" (the Mac's island on a screen without a notch),
     /// "time", "datetime", "claude" (the plan's usage), "music" (what plays),
@@ -182,6 +189,7 @@ impl Default for Settings {
             language: String::new(),
             desktop_mochi: DesktopMochiPref::default(),
             phone_link: false,
+            brain_wake: true,
             phone_chat: false,
             phone_chat_models: Vec::new(),
             phone_details: false,
@@ -189,10 +197,12 @@ impl Default for Settings {
             phone_diffs: false,
             phone_usage: false,
             phone_recap: false,
+            phone_launch: false,
             phone_services: Vec::new(),
             phone_relay: false,
             phone_relay_url: String::new(),
             show_clock: false,
+            click_opens_window: false,
             closed_island: "mochi".into(),
             agy_approvals_enabled: false,
         }
@@ -486,6 +496,7 @@ mod tests {
   "language": "pt-BR",
   "desktopMochi": { "onDesktop": true, "spot": { "x": 1500.5, "y": -300.0, "space": "screen" } },
   "phoneLink": true,
+  "brainWake": false,
   "phoneChat": true,
   "phoneChatModels": ["openai/gpt-x"],
   "phoneDetails": true,
@@ -493,10 +504,12 @@ mod tests {
   "phoneDiffs": true,
   "phoneUsage": true,
   "phoneRecap": true,
+  "phoneLaunch": true,
   "phoneServices": ["integration_stripe"],
   "phoneRelay": true,
   "phoneRelayUrl": "wss://relay.example.workers.dev",
   "showClock": true,
+  "clickOpensWindow": true,
   "closedIsland": "music",
   "agyApprovalsEnabled": true
 }"##;
@@ -674,6 +687,15 @@ mod tests {
         assert!(!parse(&custom_with("phoneRecap", None)).unwrap().phone_recap);
         assert!(parse(&custom_with("phoneRecap", Some(serde_json::json!(true)))).unwrap().phone_recap);
         assert!(!parse(&custom_with("phoneRecap", Some(serde_json::json!("yes")))).unwrap().phone_recap, "a wrong type does not switch it on");
+    }
+
+    #[test]
+    fn a_file_from_before_sessions_from_the_phone_keeps_it_off() {
+        // Starting a session from the phone is never on by default; an older file is not consent.
+        assert!(!Settings::default().phone_launch);
+        assert!(!parse(&custom_with("phoneLaunch", None)).unwrap().phone_launch);
+        assert!(parse(&custom_with("phoneLaunch", Some(serde_json::json!(true)))).unwrap().phone_launch);
+        assert!(!parse(&custom_with("phoneLaunch", Some(serde_json::json!("yes")))).unwrap().phone_launch, "a wrong type does not switch it on");
     }
 
     #[test]
@@ -1010,6 +1032,7 @@ mod tests {
                 "language",
                 "desktopMochi",
                 "phoneLink",
+                "brainWake",
                 "phoneChat",
                 "phoneChatModels",
                 "phoneDetails",
@@ -1017,10 +1040,12 @@ mod tests {
                 "phoneDiffs",
                 "phoneUsage",
                 "phoneRecap",
+                "phoneLaunch",
                 "phoneServices",
                 "phoneRelay",
                 "phoneRelayUrl",
                 "showClock",
+                "clickOpensWindow",
                 "closedIsland",
                 "agyApprovalsEnabled",
             ]
