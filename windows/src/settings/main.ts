@@ -1119,10 +1119,12 @@ function generalSection(): HTMLElement {
 
   const sound = toggle(settings.soundEnabled, (v) => { settings.soundEnabled = v; void save(); });
   const openOnHover = toggle(settings.openOnHover, (v) => { settings.openOnHover = v; void save(); });
+  const reserveTopBar = toggle(settings.reserveTopBar, (v) => { settings.reserveTopBar = v; void save(); });
   const autostart = toggle(settings.autostart, (v) => { settings.autostart = v; void save(); });
   generalSync = () => {
     setSwitch(sound, settings.soundEnabled);
     setSwitch(openOnHover, settings.openOnHover);
+    setSwitch(reserveTopBar, settings.reserveTopBar);
     setSwitch(autostart, settings.autostart);
     // A field being edited keeps what is in it; it catches up when it is left.
     if (document.activeElement !== volume) volume.value = String(settings.soundVolume);
@@ -1169,6 +1171,11 @@ function generalSection(): HTMLElement {
       closed,
     ),
     h("div", { class: "hint", text: t("A PC has no notch: once closed, a small island stays at the top of the screen. Hover it to bring Coucou back. Hidden, move the pointer to the very top of the screen.") }),
+    h("div", { class: "row" },
+      h("label", { text: t("Reserve top screen strip") }),
+      reserveTopBar,
+    ),
+    h("div", { class: "hint", text: t("Pushes maximized windows and desktop icons down below the reduced notch while keeping your wallpaper visible. The expanded notch floats on top, and closing Coucou restores the screen immediately.") }),
     h("div", { class: "row" },
       h("label", { text: t("Auto-close") }),
       autoClose,

@@ -2356,6 +2356,21 @@
       "ko": "이전 모찌",
       "ja": "前のピル"
     },
+    "Pushes maximized windows and desktop icons down below the reduced notch while keeping your wallpaper visible. The expanded notch floats on top, and closing Coucou restores the screen immediately.": {
+      "zh-Hans": "将最大化窗口和桌面图标推到收起后的刘海下方，同时保持壁纸可见。展开后的刘海会浮在最上层，关闭 Coucou 会立即恢复屏幕区域。",
+      "hi": "वॉलपेपर को साफ़ दिखाते हुए मैक्सिमाइज़ विंडो और डेस्कटॉप आइकन को छोटे नॉच के नीचे खिसका देता है। खुलने पर नॉच ऊपर तैरता है, और Coucou बंद करते ही स्क्रीन तुरंत पहले जैसी हो जाती है।",
+      "es": "Desplaza las ventanas maximizadas y los iconos del escritorio bajo la muesca reducida dejando visible tu fondo de pantalla. Al abrirse, la muesca flota encima, y al cerrar Coucou la pantalla vuelve al estado normal al instante.",
+      "ar": "يدفع النوافذ المكبّرة وأيقونات سطح المكتب أسفل النوتش المصغّر مع إبقاء خلفية الشاشة ظاهرة. وعند التوسيع يطفو النوتش فوق النوافذ، وعند إغلاق Coucou تعود الشاشة إلى وضعها الافتراضي فورًا.",
+      "fr": "Décale les fenêtres agrandies et les icônes du bureau sous l'encoche réduite tout en laissant le fond d'écran visible. En mode ouvert, l'encoche passe par-dessus, et la fermeture de Coucou rétablit l'écran immédiatement.",
+      "bn": "ওয়ালপেপার দৃশ্যমান রেখেই ম্যাক্সিমাইজড উইন্ডো ও ডেস্কটপ আইকনগুলোকে ছোট নচের নিচে নামিয়ে দেয়। বড় করলে নচ উপরে ভেসে থাকে, আর Coucou বন্ধ করলে স্ক্রিন সাথে সাথে স্বাভাবিক হয়ে যায়।",
+      "pt-BR": "Empurra as janelas maximizadas e os ícones da área de trabalho para baixo do entalhe reduzido, mantendo o papel de parede visível. Aberto, o entalhe flutua por cima, e fechar o Coucou restaura a tela imediatamente.",
+      "ru": "Сдвигает развёрнутые окна и значки рабочего стола ниже свёрнутой чёлки, оставляя обои видимыми. В раскрытом виде чёлка находится поверх окон, а при закрытии Coucou экран сразу возвращается к обычному виду.",
+      "id": "Menggeser jendela yang dimaksimalkan dan ikon desktop ke bawah notch ringkas sambil menjaga wallpaper tetap terlihat. Saat dibuka, notch mengambang di atas, dan menutup Coucou langsung memulihkan layar.",
+      "de": "Schiebt maximierte Fenster und Desktop-Symbole unter die eingeklappte Notch und lässt dein Hintergrundbild sichtbar. Geöffnet schwebt die Notch darüber, und beim Schließen von Coucou wird der Bildschirm sofort wiederhergestellt.",
+      "tr": "Duvar kâğıdını görünür bırakarak tam ekran pencereleri ve masaüstü simgelerini küçültülmüş çentiğin altına iter. Genişletildiğinde çentik üstte yüzer ve Coucou kapatıldığında ekran hemen eski hâline döner.",
+      "ko": "배경화면을 그대로 보이게 두고 최대화된 창과 바탕화면 아이콘을 축소된 노치 아래로 내립니다. 펼치면 노치가 창 위에 떠 있고, Coucou를 닫으면 화면이 즉시 복원됩니다.",
+      "ja": "壁紙を見せたまま、最大化されたウィンドウとデスクトップアイコンを縮小時のノッチの下にずらします。開いたときはノッチが最前面に浮かび、Coucou を閉じると画面はすぐに元に戻ります。"
+    },
     "Reinstall hooks…": {
       "zh-Hans": "重新安装 hooks…",
       "hi": "hooks फिर से इंस्टॉल करें…",
@@ -2415,6 +2430,21 @@
       "tr": "Depolar",
       "ko": "저장소",
       "ja": "リポジトリ"
+    },
+    "Reserve top screen strip": {
+      "zh-Hans": "预留屏幕顶部条带",
+      "hi": "स्क्रीन की ऊपरी पट्टी आरक्षित करें",
+      "es": "Reservar la franja superior de la pantalla",
+      "ar": "حجز الشريط العلوي للشاشة",
+      "fr": "Réserver la bande en haut de l'écran",
+      "bn": "স্ক্রিনের উপরের স্ট্রিপ সংরক্ষণ করুন",
+      "pt-BR": "Reservar a faixa superior da tela",
+      "ru": "Резервировать верхнюю полосу экрана",
+      "id": "Cadangkan strip atas layar",
+      "de": "Oberen Bildschirmstreifen reservieren",
+      "tr": "Üst ekran şeridini ayır",
+      "ko": "화면 상단 영역 예약",
+      "ja": "画面上部の帯を確保"
     },
     "Reset to defaults": {
       "zh-Hans": "恢复默认",

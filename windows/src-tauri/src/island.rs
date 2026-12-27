@@ -247,7 +247,7 @@ fn pick_display(pref: &str, displays: &[DisplayId]) -> Option<usize> {
 
 /// The display the island lives on: a chosen one, the primary one, or the one
 /// under the cursor.
-fn target_monitor(app: &AppHandle, pref: &str) -> Option<Monitor> {
+pub(crate) fn target_monitor(app: &AppHandle, pref: &str) -> Option<Monitor> {
     let monitors = app.available_monitors().ok()?;
     let ids: Vec<DisplayId> = monitors.iter().map(describe).collect();
     if let Some(i) = pick_display(pref, &ids) {
@@ -430,12 +430,17 @@ pub fn top_panel(app: &AppHandle, pref: &str) -> f64 {
 
 fn top_inset(m: &tauri::Monitor) -> i32 {
     if cfg!(windows) {
-        top_inset_from(m.position().y, m.work_area().position.y)
+        crate::t24_appbar::effective_top_inset(
+            m.position().x,
+            m.position().y,
+            m.work_area().position.y,
+        )
     } else {
         0
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn top_inset_from(monitor_y: i32, work_y: i32) -> i32 {
     let inset = work_y - monitor_y;
     if (0..200).contains(&inset) { inset } else { 0 }
@@ -452,6 +457,7 @@ pub fn apply_geometry(app: &AppHandle, pref: &str, collapsed: Option<(f64, f64)>
     let (lw, lh) = collapsed.map(clamp_collapsed).unwrap_or((PANEL_W, PANEL_H));
     let pw = (lw * scale).round().max(1.0) as u32;
     let ph = (lh * scale).round().max(1.0) as u32;
+    crate::t24_appbar::sync_for_monitor(app, &m);
     let x = mp.x + (ms.width as i32 - pw as i32) / 2;
     let y = mp.y + top_inset(&m);
 
@@ -468,7 +474,9 @@ pub fn apply_geometry(app: &AppHandle, pref: &str, collapsed: Option<(f64, f64)>
     platform::pin_to_monitor(&win, lx, ly);
     // Moving across displays can rescale the window: re-assert the physical size.
     let _ = win.set_size(PhysicalSize::new(pw, ph));
-    let _ = win.set_always_on_top(true);
+    if !crate::t24_appbar::is_fullscreen() {
+        let _ = win.set_always_on_top(true);
+    }
 
     // On Windows, moving across displays or waking from the strip can clamp or lag
     // the resize. If the physical inner size differs from what was requested, retry once.

@@ -45,6 +45,7 @@ mod shortcuts;
 mod sounds;
 mod speech;
 mod spotify;
+mod t24_appbar;
 mod t24_hub_motion;
 mod tray;
 mod update;
@@ -110,9 +111,12 @@ fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
 
 #[tauri::command]
 fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
-    let (settings, screen_changed, autostart_changed, shortcuts_changed) = {
+    let (settings, screen_changed, appbar_changed, autostart_changed, shortcuts_changed) = {
         let mut current = shared.settings.lock().unwrap();
         let screen_changed = current.screen != settings.screen;
+        let appbar_changed = current.reserve_top_bar != settings.reserve_top_bar
+            || current.closed_island != settings.closed_island
+            || screen_changed;
         let autostart_changed = current.autostart != settings.autostart;
         let shortcuts_changed = current.shortcuts != settings.shortcuts;
         // Where Mochi sits on the desktop is desktop.rs's to say, not a webview's.
@@ -136,7 +140,7 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
         // Antigravity approvals: only their own switch changes them (agy_approvals.rs).
         settings.agy_approvals_enabled = current.agy_approvals_enabled;
         *current = settings;
-        (current.clone(), screen_changed, autostart_changed, shortcuts_changed)
+        (current.clone(), screen_changed, appbar_changed, autostart_changed, shortcuts_changed)
     };
     if let Err(err) = settings::save(&settings) {
         log::line(format!("could not save settings: {err}"));
@@ -148,7 +152,10 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
             eprintln!("[coucou] autostart: {err}");
         }
     }
-    if screen_changed {
+    if appbar_changed {
+        t24_appbar::sync(&app);
+    }
+    if screen_changed || appbar_changed {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         let size = *shared.gate.collapsed_size.lock().unwrap();
         island::apply_geometry(&app, &settings.screen, collapsed.then_some(size));
@@ -1331,6 +1338,7 @@ pub fn run() {
                 platform::make_non_activating(&win);
                 #[cfg(windows)]
                 webview_drop::install(&handle);
+                t24_appbar::setup(&handle);
                 island::apply_geometry(&handle, &loaded.screen, None);
                 let _ = win.show();
             }
@@ -1374,6 +1382,7 @@ pub fn run() {
         .run(|app, event| {
             // Withdraw the phone link's announcement on the local network before the process ends.
             if let tauri::RunEvent::Exit = event {
+                t24_appbar::shutdown();
                 phone_link::stop_on_exit(app);
                 // A digest started by Coucou ends with it: it spends the user's Claude limit.
                 brain::stop_all();

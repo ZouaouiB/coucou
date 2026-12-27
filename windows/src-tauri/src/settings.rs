@@ -126,6 +126,10 @@ pub struct Settings {
     /// the screen wakes it). Kept as it comes, like `mochi_outfit`: the island
     /// reads what it doesn't know as "mochi".
     pub closed_island: String,
+    /// Windows 11 AppBar: reserve a transparent top strip for the reduced notch
+    /// so maximized windows and desktop icons sit below it while expanded mode
+    /// floats on top. Released immediately on close or when the island is hidden.
+    pub reserve_top_bar: bool,
     /// Settings → Agents → Antigravity → Approve commands from the notch: a shell command
     /// none of Antigravity's rules covers waits for Allow / Deny on the island
     /// (agy_approvals.rs). Off by default; owned by the Rust side like `phone_link`, so
@@ -207,6 +211,7 @@ impl Default for Settings {
             show_clock: false,
             click_opens_window: false,
             closed_island: "mochi".into(),
+            reserve_top_bar: true,
             agy_approvals_enabled: false,
         }
     }
@@ -515,6 +520,7 @@ mod tests {
   "showClock": true,
   "clickOpensWindow": true,
   "closedIsland": "music",
+  "reserveTopBar": false,
   "agyApprovalsEnabled": true
 }"##;
 
@@ -722,6 +728,13 @@ mod tests {
         assert!(parse(&custom_with("phoneRelay", Some(serde_json::json!(true)))).unwrap().phone_relay);
         assert!(!parse(&custom_with("phoneRelay", Some(serde_json::json!("yes")))).unwrap().phone_relay, "a wrong type does not switch it on");
         assert!(parse(&custom_with("phoneRelayUrl", Some(serde_json::json!(5)))).unwrap().phone_relay_url.is_empty());
+    }
+
+    #[test]
+    fn a_file_from_before_reserve_top_bar_turns_it_on() {
+        assert!(Settings::default().reserve_top_bar);
+        assert!(parse(&custom_with("reserveTopBar", None)).unwrap().reserve_top_bar);
+        assert!(!parse(&custom_with("reserveTopBar", Some(serde_json::json!(false)))).unwrap().reserve_top_bar);
     }
 
     #[test]
@@ -1063,6 +1076,7 @@ mod tests {
                 "showClock",
                 "clickOpensWindow",
                 "closedIsland",
+                "reserveTopBar",
                 "agyApprovalsEnabled",
             ]
         );

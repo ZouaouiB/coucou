@@ -113,6 +113,8 @@ export interface Settings {
   clickOpensWindow: boolean;
   /** What the closed island shows at the top of the screen (see core/closed.ts). */
   closedIsland: string;
+  /** Reserve a transparent top screen strip on Windows so maximized windows sit below the reduced notch. */
+  reserveTopBar: boolean;
   absenceInterval: number;
   /** Declared pills next to the main one (at most 4), in the order they were added. */
   activeIntegrations: string[];
@@ -191,6 +193,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showClock: false,
   clickOpensWindow: false,
   closedIsland: "mochi",
+  reserveTopBar: true,
   absenceInterval: 180,
   activeIntegrations: [
     "integration_resend", "integration_n8n", "integration_vercel", "integration_github",
