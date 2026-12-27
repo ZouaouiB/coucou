@@ -562,10 +562,12 @@ export function setQuiet(config: BrainConfig, id: string, channel: string, quiet
 
 // ── Its tools: what Coucou knows of the services it was given ─────────────────
 
-export const MOCHI_SERVICES = ["github", "stripe", "vercel", "resend", "calcom", "n8n", "notion", "crypto", "mail"];
+// instagram, x, youtube: written by Coucou builds that have those feeds (Louis's own); kept here so an
+// npm update of brain never drops them from the Mochis that use them
+export const MOCHI_SERVICES = ["github", "stripe", "vercel", "resend", "calcom", "n8n", "notion", "crypto", "mail", "instagram", "x", "youtube"];
 const SERVICE_NAMES: Record<string, string> = {
   github: "GitHub", stripe: "Stripe", vercel: "Vercel", resend: "Resend", calcom: "Cal.com",
-  n8n: "n8n", notion: "Notion", crypto: "Crypto", mail: "Mail",
+  n8n: "n8n", notion: "Notion", crypto: "Crypto", mail: "Mail", instagram: "Instagram", x: "X", youtube: "YouTube",
 };
 
 /** The file Coucou writes (MochiServiceFeed): a summary per service a Mochi was given, no key. */
@@ -1205,7 +1207,10 @@ export function runDue(config: BrainConfig, opts: {
 } = {}): RunResult[] {
   const now = opts.now ?? new Date();
   const out: RunResult[] = [];
-  for (const m of loadMochis(config)) {
+  // Team leads last: when the Mac wakes after their times (asleep, turned off), the whole team is due
+  // at once, and a lead that went first would read yesterday's reports.
+  const mochis = loadMochis(config).sort((a, b) => Number(a.lead) - Number(b.lead));
+  for (const m of mochis) {
     const runs = readRuns(config, m.id);
     // a Mochi in the Cloud runs there, on its schedule too
     if (!m.cloud && isDue(m, runs, now)) {
