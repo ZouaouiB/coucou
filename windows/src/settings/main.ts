@@ -1094,15 +1094,15 @@ function generalSection(): HTMLElement {
   const screen = h("select", {}) as HTMLSelectElement;
   screen.append(
     h("option", { value: "primary", text: t("Main display") }),
-    h("option", { value: "cursor", text: t("Display under the cursor") }),
   );
-  screen.value = settings.screen;
+  const initialScreen = settings.screen === "cursor" ? "primary" : settings.screen;
+  screen.value = initialScreen;
   void Bridge.listMonitors().then((list) => {
     for (const m of list ?? []) screen.append(h("option", { value: m.key, text: m.label }));
     // Set again now the option exists. A display saved under an older key (moved,
     // resized, or saved before names were kept) is shown by its place or its
     // name; one that is gone shows as the main one.
-    const saved = settings.screen;
+    const saved = settings.screen === "cursor" ? "primary" : settings.screen;
     const [place, name] = saved.split("|");
     const keys = (list ?? []).map((m) => m.key);
     screen.value =

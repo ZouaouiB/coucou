@@ -48,7 +48,7 @@ export interface ViewActions {
   /** The ↗ button: opens whatever the focused pill points at. */
   openTarget(): void;
   openUrl(url: string): void;
-  decide(d: "allow" | "deny"): void;
+  decide(d: "allow" | "always" | "deny"): void;
   /** Answers the question Claude Code asked: question text → chosen label. */
   answer(answers: Record<string, string | string[]>): void;
   /** Hands the pending request back to the terminal. */
@@ -580,7 +580,7 @@ function buildApproval(actions: ViewActions): ViewHost {
   // moments after a new request appears are ignored.
   let shownFor: string | null = null;
   let shownAt = 0;
-  const guarded = (d: "allow" | "deny") => () => {
+  const guarded = (d: "allow" | "always" | "deny") => () => {
     if (performance.now() - shownAt < CLICK_GUARD_MS) return;
     actions.decide(d);
   };
@@ -602,13 +602,13 @@ function buildApproval(actions: ViewActions): ViewHost {
       // is the command, the file path or the URL being authorised, not just the
       // name of the tool asking.
       code.textContent = State.pendingApproval?.command || State.pendingApproval?.tool || "…";
-      // Two buttons, built once per kind of card. Rebuilding them between a
-      // mouse-down and a mouse-up would swallow the click. "Always" is gone until
-      // the remembered-rules list exists to back it. Antigravity waits on the card:
-      // a third button hands the command back to its own prompt in the terminal,
-      // where its "Always allow" lives (as on the Mac).
+      // Buttons are built once per kind of card. Rebuilding them between a
+      // mouse-down and a mouse-up would swallow the click. "Always" shows only
+      // when Claude Code sent permission_suggestions (echoed back by the relay
+      // as updatedPermissions). Antigravity keeps "Reply in terminal".
       const agy = State.pendingApproval?.pillId === "agent_antigravity";
-      const key = agy ? "agy" : "built";
+      const always = !agy && Boolean(State.pendingApproval?.canAlwaysAllow);
+      const key = agy ? "agy" : always ? "always" : "built";
       if (rowKey === key) return;
       rowKey = key;
       clear(row);
@@ -617,6 +617,7 @@ function buildApproval(actions: ViewActions): ViewHost {
         btn(tl("Allow"), "primary", guarded("allow"), "Y"),
       );
       if (agy) row.append(btn(tl("Reply in terminal"), "secondary", inTerminal));
+      else if (always) row.append(btn(tl("Always"), "secondary", guarded("always")));
     },
   };
 }

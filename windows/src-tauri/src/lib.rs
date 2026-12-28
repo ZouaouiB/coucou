@@ -46,6 +46,7 @@ mod sounds;
 mod speech;
 mod spotify;
 mod t24_appbar;
+mod t24_mica;
 mod t24_hub_motion;
 mod tray;
 mod update;
@@ -1138,6 +1139,7 @@ pub fn run() {
             grab_keyboard,
             reposition,
             fit_zoom,
+            t24_mica::t24_mica_wallpaper,
             hub_shown,
             list_monitors,
             open_url,

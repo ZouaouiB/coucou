@@ -133,15 +133,6 @@ pub fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(WINDOW_LABEL)
 }
 
-fn monitor_contains(m: &Monitor, x: f64, y: f64) -> bool {
-    let p = m.position();
-    let s = m.size();
-    x >= p.x as f64
-        && x < (p.x + s.width as i32) as f64
-        && y >= p.y as f64
-        && y < (p.y + s.height as i32) as f64
-}
-
 /// A display's logical origin, the key `at:<x>,<y>` preferences are matched on.
 /// Names are no good for that: two monitors of the same model share one.
 fn logical_origin(m: &Monitor) -> (i32, i32) {
@@ -245,20 +236,14 @@ fn pick_display(pref: &str, displays: &[DisplayId]) -> Option<usize> {
     displays.iter().position(at)
 }
 
-/// The display the island lives on: a chosen one, the primary one, or the one
-/// under the cursor.
+/// The display the island lives on: the user's chosen display, or the primary
+/// one (T24 fork: never follows the mouse cursor, so the reserved AppBar strip
+/// stays pinned to a single screen and never resizes other monitors).
 pub(crate) fn target_monitor(app: &AppHandle, pref: &str) -> Option<Monitor> {
     let monitors = app.available_monitors().ok()?;
     let ids: Vec<DisplayId> = monitors.iter().map(describe).collect();
     if let Some(i) = pick_display(pref, &ids) {
         return Some(monitors[i].clone());
-    }
-    if pref == "cursor" {
-        if let Some((cx, cy)) = cursor_physical() {
-            if let Some(m) = monitors.iter().find(|m| monitor_contains(m, cx, cy)) {
-                return Some(m.clone());
-            }
-        }
     }
     app.primary_monitor()
         .ok()
@@ -303,7 +288,8 @@ mod display_tests {
         let lap = d("eDP-1", 0, 0, 1920, 1200);
         let ext = d("HDMI-1", 1920, 0, 1920, 1080);
         assert_eq!(pick_display("at:1920,0", &[lap.clone(), ext.clone()]), Some(1));
-        assert_eq!(pick_display("primary", &[lap, ext]), None);
+        assert_eq!(pick_display("primary", &[lap.clone(), ext.clone()]), None);
+        assert_eq!(pick_display("cursor", &[lap, ext]), None);
         assert_eq!(pick_display("at:nonsense", &[]), None);
     }
 }

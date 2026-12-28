@@ -1,0 +1,38 @@
+/* T24 fork — Windows 11 Mica-style frosted glass backdrop for the notch only.
+   The outer top AppBar strip stays transparent showing the wallpaper; only
+   #island switches from flat #000 to a wallpaper-sampled dark frosted surface
+   matching the Windows 11 taskbar, with a crisp inner specular glass rim. */
+
+#island {
+  --card: rgba(255, 255, 255, 0.06);
+  --card-flat: rgba(0, 0, 0, 0.22);
+  --tab-on: rgba(255, 255, 255, 0.11);
+  --hairline: rgba(255, 255, 255, 0.08);
+  background-color: #1c232e;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(28, 35, 46, 0.56) 0%,
+      rgba(24, 30, 40, 0.66) 100%
+    ),
+    var(--t24-mica-image, none);
+  background-size:
+    100% 100%,
+    var(--t24-mica-w, 100vw) var(--t24-mica-h, 100vh);
+  background-position: center top, center top;
+  background-repeat: no-repeat, no-repeat;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* Crisp 2 px Windows 11 taskbar-style border along sides and rounded bottom;
+   none on top so the notch stays fused to the monitor edge. */
+#island::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-top: 0;
+  pointer-events: none;
+  z-index: 20;
+}

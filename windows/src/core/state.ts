@@ -52,6 +52,8 @@ export interface ApprovalInfo {
   command: string;
   /** Set when Claude Code is asking a question rather than for a permission. */
   questions?: AskedQuestion[];
+  /** True when Claude Code included permission_suggestions so "Always" can persist the rule. */
+  canAlwaysAllow?: boolean;
 }
 
 /** One question of an AskUserQuestion call. */
@@ -120,7 +122,7 @@ export interface Settings {
   activeIntegrations: string[];
   /** The always-on workspace pill: VS Code, Cursor, Codex or Antigravity. */
   mainPill: string;
-  /** "primary", "cursor", or `at:<x>,<y>` for one display (logical origin). */
+  /** "primary" or `at:<x>,<y>` for one display (logical origin); never follows the cursor. */
   screen: string;
   autostart: boolean;
   hooksInstalled: boolean;

@@ -181,6 +181,8 @@ interface HookPayload {
   rate_limits?: unknown;
   /** SubagentStart / SubagentStop: "Explore", "general-purpose"…; "" for Claude Code's own helpers. */
   agent_type?: string;
+  /** Claude Code PermissionRequest: rules it can persist when the user picks Always. */
+  permission_suggestions?: unknown[];
 }
 
 const PROJECT_ALIASES: Record<string, string> = {
@@ -638,6 +640,8 @@ function handleHook(island: Island, payload: HookPayload) {
       // shows the options and sends back the one that was picked.
       const isClaude = !isExternalAgent || validAgent === "claude-desktop";
       const questions = isClaude ? askedQuestions(tool, input) : null;
+      const canAlwaysAllow =
+        isClaude && Array.isArray(payload.permission_suggestions) && payload.permission_suggestions.length > 0;
       const view = questions ? "question" : "approval";
 
       const info: ApprovalInfo = {
@@ -647,6 +651,7 @@ function handleHook(island: Island, payload: HookPayload) {
         tool,
         command: approvalTarget(tool, input),
         ...(questions ? { questions } : {}),
+        ...(canAlwaysAllow ? { canAlwaysAllow: true } : {}),
       };
 
       // Coucou answers within 108 s or not at all; after that the terminal has

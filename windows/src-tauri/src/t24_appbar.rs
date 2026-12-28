@@ -17,10 +17,9 @@ use tauri::Monitor;
 use tauri::AppHandle;
 
 /// Logical height of the reserved top strip in CSS/logical pixels.
-/// Matches `NOTCH_H` (32 px) in `src/core/layout.ts` so both the closed notch
-/// (24 px) and the compact notch (32 px) sit cleanly inside the strip without
-/// overlapping maximized window title bars or tab rows.
-pub const STRIP_LOGICAL_H: f64 = 32.0;
+/// Matches `NOTCH_H` (32 px) in `src/core/layout.ts` plus a minimal 2 px gap
+/// so the rounded bottom edge and 2 px border stay just clear of maximized windows.
+pub const STRIP_LOGICAL_H: f64 = 34.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MonitorRect {
@@ -198,6 +197,7 @@ mod native {
         reserved: Option<Reserved>,
         generation: u64,
         applied_generation: u64,
+        stopped: bool,
     }
 
     struct Controller {
@@ -267,6 +267,7 @@ mod native {
                 reserved: None,
                 generation: 0,
                 applied_generation: 0,
+                stopped: false,
             }),
             Condvar::new(),
         ));
@@ -395,10 +396,14 @@ mod native {
         if let Some(handle) = join {
             let (lock, cv) = &*ctrl.state;
             let guard = lock.lock().unwrap();
-            let _ = cv
-                .wait_timeout_while(guard, SHUTDOWN_TIMEOUT, |st| st.reserved.is_some())
+            let (guard, _) = cv
+                .wait_timeout_while(guard, SHUTDOWN_TIMEOUT, |st| !st.stopped)
                 .unwrap();
-            let _ = handle.join();
+            let stopped = guard.stopped;
+            drop(guard);
+            if stopped {
+                let _ = handle.join();
+            }
         }
         *RESERVED_SNAPSHOT.lock().unwrap() = None;
         FULLSCREEN.store(false, Ordering::Relaxed);
@@ -406,9 +411,10 @@ mod native {
 
     fn set_reserved(state: &Arc<(Mutex<SharedState>, Condvar)>, reserved: Option<Reserved>) {
         *RESERVED_SNAPSHOT.lock().unwrap() = reserved;
-        let (lock, _) = &**state;
+        let (lock, cv) = &**state;
         let mut st = lock.lock().unwrap();
         st.reserved = reserved;
+        cv.notify_all();
     }
 
     fn finish_generation(state: &Arc<(Mutex<SharedState>, Condvar)>, generation: u64) {
@@ -633,6 +639,7 @@ mod native {
     ) -> LRESULT {
         let mut notify_app: Option<AppHandle> = None;
         let mut handled = false;
+        let mut destroy = false;
         let mut display_changed_app: Option<AppHandle> = None;
 
         THREAD_STATE.with(|cell| {
@@ -647,8 +654,11 @@ mod native {
                 sync_from_shared(ts);
                 handled = true;
             } else if msg == WM_APP_SHUTDOWN {
+                // Defer DestroyWindow until after THREAD_STATE is unborrowed:
+                // DestroyWindow dispatches WM_DESTROY synchronously on this
+                // thread, which must borrow THREAD_STATE to call PostQuitMessage.
                 unregister(ts);
-                let _ = DestroyWindow(hwnd);
+                destroy = true;
                 handled = true;
             } else if msg == ts.cb_msg {
                 match wparam.0 as u32 {
@@ -683,6 +693,9 @@ mod native {
             }
         });
 
+        if destroy {
+            let _ = DestroyWindow(hwnd);
+        }
         if let Some(app) = notify_app {
             notify_layout_changed(&app);
         }
@@ -784,6 +797,7 @@ mod native {
             let (lock, cv) = &*shared;
             let mut st = lock.lock().unwrap();
             st.reserved = None;
+            st.stopped = true;
             cv.notify_all();
         }
     }
@@ -795,12 +809,12 @@ mod tests {
 
     #[test]
     fn bar_height_scales_with_dpi_and_guards_invalid_values() {
-        assert_eq!(bar_height_px(1.0), 32);
-        assert_eq!(bar_height_px(1.25), 40);
-        assert_eq!(bar_height_px(1.5), 48);
-        assert_eq!(bar_height_px(2.0), 64);
-        assert_eq!(bar_height_px(0.0), 32);
-        assert_eq!(bar_height_px(f64::NAN), 32);
+        assert_eq!(bar_height_px(1.0), 34);
+        assert_eq!(bar_height_px(1.25), 43);
+        assert_eq!(bar_height_px(1.5), 51);
+        assert_eq!(bar_height_px(2.0), 68);
+        assert_eq!(bar_height_px(0.0), 34);
+        assert_eq!(bar_height_px(f64::NAN), 34);
     }
 
     #[test]

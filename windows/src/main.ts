@@ -22,6 +22,7 @@ import { Updates } from "./island/update";
 import { WhatsNew } from "./whats-new/controller";
 import { onLanguageChange, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
 import { hopScreens } from "./t24/screenHop";
+import { initMica, refreshMica } from "./t24/mica";
 
 /** Shows the language Settings asks for ("" = the system's, when Coucou has it). */
 function applyLanguage() {
@@ -54,6 +55,7 @@ async function main() {
   if (boot) {
     State.settings = { ...State.settings, ...boot.settings };
   }
+  initMica(boot?.screen);
   void loadUserSkins(); // the user's own skins (<config>/skins), for a chosen skin
   // A language change redraws the island in place: the texts given as tl(…)
   // relabel themselves (views/dom.ts) and the views redraw the rest on this
@@ -120,6 +122,7 @@ async function main() {
   await onEvent<null>("screen-changed", () => void hopScreens(async () => {
     await checkZoom();
     void Bridge.reposition();
+    void refreshMica();
     island.ensureRunning();
   }, () => State.mode !== "hidden"));
 

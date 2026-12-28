@@ -886,21 +886,6 @@
       "ko": "받아쓰기 정리, Notetaker 요약 및 « OK Coucou »가 Anthropic 키 대신 이 모델을 사용하여 OmniRoute를 통해 전달됩니다. 받아쓰고 기록한 내용은 연결된 제공자에게 전달됩니다.",
       "ja": "音声入力の整形、Notetakerの要約、および「OK Coucou」は、Anthropicキーの代わりにこのモデルを使用してOmniRoute経由で処理されます。ディクテーションや録音内容は背後のプロバイダーに送信されます。"
     },
-    "Display under the cursor": {
-      "zh-Hans": "光标所在的显示器",
-      "hi": "कर्सर वाला डिस्प्ले",
-      "es": "Pantalla bajo el cursor",
-      "ar": "الشاشة التي عليها المؤشر",
-      "fr": "Écran sous le curseur",
-      "bn": "কার্সর যে ডিসপ্লেতে আছে",
-      "pt-BR": "Tela sob o cursor",
-      "ru": "Дисплей под курсором",
-      "id": "Layar di bawah kursor",
-      "de": "Bildschirm unter dem Mauszeiger",
-      "tr": "İşaretçinin bulunduğu ekran",
-      "ko": "커서가 있는 화면에 표시",
-      "ja": "カーソルの下のディスプレイ"
-    },
     "Docs": {
       "zh-Hans": "文档",
       "hi": "दस्तावेज़",

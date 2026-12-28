@@ -82,6 +82,46 @@ impl AgyRules {
         if every_part_allowed { Verdict::Allowed } else { Verdict::Unknown }
     }
 
+    /// True when Antigravity is set to Turbo mode
+    /// (`autoExecutionPolicy == "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER"`) for
+    /// `cwd`: a matching project's `settings.autoExecutionPolicy` overrides
+    /// `userSettings.autoExecutionPolicy` in `~/.gemini/config/config.json`.
+    /// When true, the island answers "ask" immediately so Antigravity runs or
+    /// enforces its own deny rules without an unnecessary notch prompt.
+    pub fn auto_runs_commands(home: &Path, cwd: &str) -> bool {
+        let gemini = home.join(".gemini");
+        let projects_dir = gemini.join("config").join("projects");
+        let mut files: Vec<_> = std::fs::read_dir(&projects_dir)
+            .map(|dir| dir.filter_map(Result::ok).map(|e| e.path()).collect())
+            .unwrap_or_default();
+        files.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+        let mut project_policy: Option<String> = None;
+        for file in files {
+            let name = file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            if file.extension().and_then(|e| e.to_str()) != Some("json") || name == "outside-of-project.json" {
+                continue;
+            }
+            let Some(project) = read_object(&file) else { continue };
+            if !project_folders(&project).iter().any(|f| folder_contains(f, cwd)) {
+                continue;
+            }
+            if let Some(p) = project
+                .get("settings")
+                .and_then(|s| s.get("autoExecutionPolicy"))
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            {
+                project_policy = Some(p.to_string());
+                break;
+            }
+        }
+        let policy = project_policy.or_else(|| {
+            read_object(&gemini.join("config").join("config.json"))
+                .and_then(|c| c.get("userSettings")?.get("autoExecutionPolicy")?.as_str().map(str::to_string))
+        });
+        policy.as_deref() == Some("CASCADE_COMMANDS_AUTO_EXECUTION_EAGER")
+    }
+
     /// The rules that apply to a session working in `cwd`: the CLI's settings, the shared
     /// global grants, and the grants of the Antigravity project(s) holding `cwd` (or of
     /// "Outside of Project" when none does). Missing or unreadable files add nothing.
@@ -585,6 +625,44 @@ mod tests {
         let empty = AgyRules::load(&home.join("nobody"), "/work/app");
         assert_eq!(empty, AgyRules::default());
         assert_eq!(empty.verdict("ls"), Verdict::Unknown);
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn turbo_mode_policy_respects_global_and_project_overrides() {
+        let home = std::env::temp_dir().join(format!(
+            "coucou-agy-turbo-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let gemini = home.join(".gemini");
+        write(
+            &gemini.join("config/config.json"),
+            r#"{"userSettings":{"autoExecutionPolicy":"CASCADE_COMMANDS_AUTO_EXECUTION_EAGER"}}"#,
+        );
+        write(
+            &gemini.join("config/projects/strict.json"),
+            r#"{"projectResources":{"resources":[{"folderUri":"file:///work/strict"}]},"settings":{"autoExecutionPolicy":"CASCADE_COMMANDS_AUTO_EXECUTION_OFF"}}"#,
+        );
+        write(
+            &gemini.join("config/projects/inherit.json"),
+            r#"{"projectResources":{"resources":[{"folderUri":"file:///work/inherit"}]},"settings":{}}"#,
+        );
+        assert!(AgyRules::auto_runs_commands(&home, "/work/inherit"));
+        assert!(AgyRules::auto_runs_commands(&home, "/elsewhere"));
+        assert!(!AgyRules::auto_runs_commands(&home, "/work/strict"));
+
+        // Global non-eager, project eager.
+        write(
+            &gemini.join("config/config.json"),
+            r#"{"userSettings":{"autoExecutionPolicy":"CASCADE_COMMANDS_AUTO_EXECUTION_OFF"}}"#,
+        );
+        write(
+            &gemini.join("config/projects/eager.json"),
+            r#"{"projectResources":{"resources":[{"folderUri":"file:///work/eager"}]},"settings":{"autoExecutionPolicy":"CASCADE_COMMANDS_AUTO_EXECUTION_EAGER"}}"#,
+        );
+        assert!(AgyRules::auto_runs_commands(&home, "/work/eager"));
+        assert!(!AgyRules::auto_runs_commands(&home, "/work/inherit"));
         let _ = std::fs::remove_dir_all(&home);
     }
 }

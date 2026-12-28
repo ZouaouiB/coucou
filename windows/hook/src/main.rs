@@ -111,6 +111,9 @@ struct Event {
     name: String,
     /// For Claude Code's AskUserQuestion, the question as it was asked.
     question: Option<Value>,
+    /// For Claude Code's PermissionRequest, `permission_suggestions` kept whole
+    /// so clicking "Always" sends them back as `updatedPermissions`.
+    suggestions: Option<Value>,
 }
 
 fn main() {
@@ -127,7 +130,7 @@ fn main() {
         // Nothing we could forward. An agent that needs JSON still gets its
         // "no opinion" — Copilot is fail-closed and would deny without it.
         let name = normalize::event(&args.event);
-        print(reply::stdout(&args.agent, name, None, None));
+        print(reply::stdout(&args.agent, name, None, None, None));
         std::process::exit(0);
     };
 
@@ -165,7 +168,7 @@ fn main() {
     // cmd) can be the one ended, leaving us orphaned: its going ends us too.
     let parent = if waits_for_answer { parent() } else { None };
     let decision = wait(&rx, budget, extended, || parent.as_ref().is_some_and(|p| p.gone()));
-    print(reply::stdout(&args.agent, &event.name, decision.as_deref(), event.question.as_ref()));
+    print(reply::stdout(&args.agent, &event.name, decision.as_deref(), event.question.as_ref(), event.suggestions.as_ref()));
     std::process::exit(0);
 }
 
@@ -267,6 +270,13 @@ fn prepare(raw: &[u8], args: &Args, env: &dyn Fn(&str) -> Option<String>, cwd: &
     let question = (map.get("tool_name").and_then(Value::as_str) == Some("AskUserQuestion"))
         .then(|| map.get("tool_input").cloned())
         .flatten();
+    let suggestions = (name == "PermissionRequest")
+        .then(|| {
+            map.get("permission_suggestions")
+                .filter(|v| v.as_array().is_some_and(|a| !a.is_empty()))
+                .cloned()
+        })
+        .flatten();
 
     // Every string is capped, except the edit text of a finished Edit /
     // MultiEdit / Write, which the live diff needs whole (within its own limits).
@@ -274,7 +284,7 @@ fn prepare(raw: &[u8], args: &Args, env: &dyn Fn(&str) -> Option<String>, cwd: &
 
     let mut line = payload.to_string();
     line.push('\n');
-    Some(Event { line, name, question })
+    Some(Event { line, name, question, suggestions })
 }
 
 /// Which terminal the session runs in. Unlike macOS, Coucou here accepts events
@@ -560,6 +570,18 @@ mod tests {
         assert!(v["tool_input"]["questions"][0]["question"].as_str().unwrap().ends_with('…'));
         let (_, ev) = run(r#"{"hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"ls"}}"#, "", "");
         assert!(ev.question.is_none());
+    }
+
+    #[test]
+    fn permission_suggestions_are_kept_whole_for_permission_request() {
+        let long = "x".repeat(3000);
+        let raw = format!(r#"{{"hook_event_name":"PermissionRequest","tool_name":"Bash","permission_suggestions":[{{"type":"addRules","note":"{long}"}}]}}"#);
+        let (_, ev) = run(&raw, "", "");
+        assert_eq!(ev.suggestions.unwrap()[0]["note"].as_str().unwrap().len(), 3000);
+        let (_, ev) = run(r#"{"hook_event_name":"PreToolUse","tool_name":"Bash","permission_suggestions":[{"type":"addRules"}]}"#, "", "");
+        assert!(ev.suggestions.is_none());
+        let (_, ev) = run(r#"{"hook_event_name":"PermissionRequest","tool_name":"Bash","permission_suggestions":[]}"#, "", "");
+        assert!(ev.suggestions.is_none());
     }
 
     #[test]
